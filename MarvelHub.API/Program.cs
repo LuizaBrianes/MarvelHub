@@ -10,7 +10,6 @@ using MarvelHub.API.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-
 builder.Services.AddProblemDetails();
 
 // SQLite
@@ -30,9 +29,6 @@ builder.Services.AddHttpClient("Webhook", client =>
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key não configurada.");
 
-var jwtIssuer = builder.Configuration["Jwt:Issuer"];
-var jwtAudience = builder.Configuration["Jwt:Audience"];
-
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme =
@@ -50,8 +46,8 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
 
-        ValidIssuer = jwtIssuer,
-        ValidAudience = jwtAudience,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
 
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(jwtKey)
@@ -63,7 +59,7 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-// Swagger
+// Swagger disponível também em produção
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -108,24 +104,19 @@ using (var scope = app.Services.CreateScope())
     db.Database.Migrate();
 }
 
-// Tratamento de exceções
 app.UseExceptionHandler();
 
-// Swagger
-if (app.Environment.IsDevelopment())
+app.UseSwagger();
+
+app.UseSwaggerUI(options =>
 {
-    app.UseSwagger();
+    options.SwaggerEndpoint(
+        "/swagger/v1/swagger.json",
+        "Marvel Hub API v1"
+    );
 
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint(
-            "/swagger/v1/swagger.json",
-            "Marvel Hub API v1"
-        );
-
-        options.DocumentTitle = "Marvel Hub API";
-    });
-}
+    options.DocumentTitle = "Marvel Hub API";
+});
 
 app.UseAuthentication();
 app.UseAuthorization();
