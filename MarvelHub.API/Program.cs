@@ -9,26 +9,29 @@ using MarvelHub.API.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuração dos serviços
 builder.Services.AddControllers();
 
 builder.Services.AddProblemDetails();
 
-// Configuração SQLite
+// SQLite
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
 
-// Configuração HTTP para Webhooks
+// HTTP para Webhooks
 builder.Services.AddHttpClient("Webhook", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
-// Configuração JWT
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+// JWT
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("JWT Key não configurada.");
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
 
 builder.Services.AddAuthentication(options =>
 {
@@ -47,8 +50,8 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
 
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
+        ValidIssuer = jwtIssuer,
+        ValidAudience = jwtAudience,
 
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(jwtKey)
@@ -60,7 +63,7 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-// Configuração Swagger
+// Swagger
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -98,7 +101,14 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Tratamento global de exceções
+// Aplicar migrations automaticamente
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
+// Tratamento de exceções
 app.UseExceptionHandler();
 
 // Swagger
@@ -118,7 +128,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
-
 app.UseAuthorization();
 
 app.MapControllers();
