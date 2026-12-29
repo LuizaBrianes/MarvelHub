@@ -1,0 +1,33 @@
+
+# Arquivos de compilação
+**/bin/
+**/obj/
+
+# Banco de dados SQLite
+**/*.db
+**/*.db-shm
+**/*.db-wal
+
+# Configurações locais e segredos
+**/appsettings.Development.json
+**/appsettings.Local.json
+.env
+.env.*
+
+# Certificados
+*.pfx
+*.p12
+*.key
+
+# Arquivos temporários
+*.log
+*.tmp
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
